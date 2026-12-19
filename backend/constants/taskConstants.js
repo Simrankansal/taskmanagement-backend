@@ -3,7 +3,13 @@
  * Roles: portal admin | project owner | project member (on ProjectMember).
  */
 
-const TASK_STATUSES = ["todo", "in_progress", "in_review", "completed"];
+const {
+  TASK_STATUSES,
+  CANONICAL_STATUSES,
+  normalizeTaskStatus,
+  isTaskParticipant,
+} = require("../utils/taskWorkflow");
+
 const TASK_PRIORITIES = ["low", "medium", "high", "critical"];
 const APP_ROLES = ["admin", "member"];
 const PROJECT_ROLES = ["owner", "member"];
@@ -25,12 +31,18 @@ const canManageTasks = (projectRole, appRole) =>
 const canAssignTasks = (projectRole, appRole) =>
   isAdmin(appRole) || projectRole === "owner";
 
+const canConfigureWorkflow = (projectRole, appRole) =>
+  isAdmin(appRole) || projectRole === "owner";
+
+const canManageDependencies = (projectRole, appRole) =>
+  isAdmin(appRole) || projectRole === "owner";
+
 const canUpdateTaskStatus = (task, userId, projectRole, appRole) => {
   if (isAdmin(appRole) || projectRole === "owner") {
     return true;
   }
-  if (projectRole === "member" && task.assignee) {
-    return String(task.assignee) === String(userId);
+  if (projectRole === "member" && isTaskParticipant(task, userId)) {
+    return true;
   }
   return false;
 };
@@ -68,17 +80,22 @@ const canViewTaskWatchers = (projectRole, appRole, membership) =>
 
 module.exports = {
   TASK_STATUSES,
+  CANONICAL_STATUSES,
   TASK_PRIORITIES,
   APP_ROLES,
   PROJECT_ROLES,
+  normalizeTaskStatus,
   isAdmin,
   canCreateProject,
   canEditProject,
   canManageMembers,
   canManageTasks,
   canAssignTasks,
+  canConfigureWorkflow,
+  canManageDependencies,
   canUpdateTaskStatus,
   isTaskAssignee,
+  isTaskParticipant,
   canManageTaskWatchers,
   canViewTaskWatchers,
 };

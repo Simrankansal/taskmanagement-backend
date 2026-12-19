@@ -24,6 +24,11 @@ const taskActivityLogSchema = new mongoose.Schema(
       type: String,
       default: "",
     },
+    reason: {
+      type: String,
+      trim: true,
+      default: "",
+    },
   },
   {
     timestamps: true,

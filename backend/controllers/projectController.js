@@ -9,9 +9,15 @@ const {
   canEditProject,
   canManageMembers,
   canCreateProject,
+  canConfigureWorkflow,
   isAdmin,
   PROJECT_ROLES,
 } = require("../constants/taskConstants");
+const {
+  DEFAULT_WORKFLOW_TRANSITIONS,
+  getProjectWorkflowRules,
+  sanitizeWorkflowRules,
+} = require("../utils/taskWorkflow");
 const { createNotification } = require("../utils/notificationService");
 
 const applyProjectListFilters = async (filter, query) => {
@@ -615,6 +621,7 @@ const getProjectTasks = async (req, res) => {
 
     const tasks = await Task.find({ project: id })
       .populate("assignee", "name email")
+      .populate("collaborators", "name email")
       .populate("createdBy", "name email")
       .populate("labels")
       .sort({ createdAt: -1 });
@@ -922,6 +929,105 @@ const createProjectLabel = async (req, res) => {
   }
 };
 
+const getProjectWorkflow = async (req, res) => {
+  try {
+    const { id } = req.params;
+
+    const membership = await getProjectMembership(id, req.userId);
+
+    if (!membership && !isAdmin(req.appRole)) {
+      return res.status(403).json({
+        success: false,
+        message: "You are not a member of this project",
+      });
+    }
+
+    const project = await Project.findById(id).select("workflowRules name");
+
+    if (!project) {
+      return res.status(404).json({
+        success: false,
+        message: "Project not found",
+      });
+    }
+
+    const transitions = await getProjectWorkflowRules(id);
+    const isCustom =
+      Array.isArray(project.workflowRules?.transitions) &&
+      project.workflowRules.transitions.length > 0;
+
+    res.status(200).json({
+      success: true,
+      projectId: project._id,
+      projectName: project.name,
+      isCustom,
+      transitions,
+      defaultTransitions: DEFAULT_WORKFLOW_TRANSITIONS,
+    });
+  } catch (error) {
+    console.error("Get project workflow error:", error);
+    res.status(500).json({
+      success: false,
+      message: "Failed to fetch project workflow",
+    });
+  }
+};
+
+const updateProjectWorkflow = async (req, res) => {
+  try {
+    const { id } = req.params;
+    const { transitions } = req.body;
+
+    const membership = await getProjectMembership(id, req.userId);
+
+    if (!membership && !isAdmin(req.appRole)) {
+      return res.status(403).json({
+        success: false,
+        message: "You are not a member of this project",
+      });
+    }
+
+    if (!canConfigureWorkflow(membership?.role, req.appRole)) {
+      return res.status(403).json({
+        success: false,
+        message: "You are not allowed to configure project workflow rules",
+      });
+    }
+
+    const project = await Project.findById(id);
+
+    if (!project) {
+      return res.status(404).json({
+        success: false,
+        message: "Project not found",
+      });
+    }
+
+    const sanitized = sanitizeWorkflowRules(transitions);
+    if (!sanitized.ok) {
+      return res.status(400).json({
+        success: false,
+        message: sanitized.message,
+      });
+    }
+
+    project.workflowRules = { transitions: sanitized.transitions };
+    await project.save();
+
+    res.status(200).json({
+      success: true,
+      message: "Project workflow updated",
+      workflowRules: project.workflowRules,
+    });
+  } catch (error) {
+    console.error("Update project workflow error:", error);
+    res.status(500).json({
+      success: false,
+      message: "Failed to update project workflow",
+    });
+  }
+};
+
 module.exports = {
   listProjects,
   createProject,
@@ -934,4 +1040,6 @@ module.exports = {
   removeProjectMember,
   listProjectLabels,
   createProjectLabel,
+  getProjectWorkflow,
+  updateProjectWorkflow,
 };

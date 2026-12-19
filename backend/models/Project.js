@@ -14,6 +14,18 @@ const projectSchema = new mongoose.Schema(
     },
     archived: { type: Boolean, default: false },
     archivedAt: { type: Date, default: null },
+    workflowRules: {
+      transitions: [
+        {
+          from: { type: String, trim: true },
+          to: { type: String, trim: true },
+          allowedProjectRoles: [{ type: String, trim: true }],
+          requiresTaskParticipant: { type: Boolean, default: false },
+          requiresRejectionReason: { type: Boolean, default: false },
+          requiresReopenAuthorization: { type: Boolean, default: false },
+        },
+      ],
+    },
   },
   { timestamps: true }
 );

@@ -6,6 +6,7 @@ const logTaskActivity = async ({
   action,
   oldValue = "",
   newValue = "",
+  reason = "",
 }) => {
   await TaskActivityLog.create({
     task: taskId,
@@ -13,6 +14,7 @@ const logTaskActivity = async ({
     action,
     oldValue: String(oldValue),
     newValue: String(newValue),
+    reason: String(reason || ""),
   });
 };
 

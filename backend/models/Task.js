@@ -17,7 +17,7 @@ const taskSchema = new mongoose.Schema(
     status: {
       type: String,
       enum: TASK_STATUSES,
-      default: "todo",
+      default: "pending",
     },
     priority: {
       type: String,
@@ -36,6 +36,12 @@ const taskSchema = new mongoose.Schema(
       ref: "User",
       default: null,
     },
+    collaborators: [
+      {
+        type: mongoose.Schema.Types.ObjectId,
+        ref: "User",
+      },
+    ],
     createdBy: {
       type: mongoose.Schema.Types.ObjectId,
       ref: "User",

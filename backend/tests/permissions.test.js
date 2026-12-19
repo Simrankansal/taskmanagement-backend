@@ -22,9 +22,14 @@ describe("Permission helpers", () => {
   });
 
   test("member can update status only on assigned task", () => {
-    const task = { assignee: "user1" };
+    const task = { assignee: "user1", collaborators: [] };
     expect(canUpdateTaskStatus(task, "user1", "member", "member")).toBe(true);
     expect(canUpdateTaskStatus(task, "user2", "member", "member")).toBe(false);
+  });
+
+  test("member collaborator can update task status", () => {
+    const task = { assignee: "user1", collaborators: ["user2"] };
+    expect(canUpdateTaskStatus(task, "user2", "member", "member")).toBe(true);
   });
 
   test("admin bypass", () => {
